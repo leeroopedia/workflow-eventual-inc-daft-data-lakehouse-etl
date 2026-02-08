@@ -1,0 +1,100 @@
+# Daft Data Lakehouse ETL Pipeline Configuration
+# ================================================
+# This file defines the extraction, transformation, validation, and loading
+# steps for the ETL pipeline. Adjust values to match your environment.
+
+# --- Extraction ---
+# Defines where to read data from.
+extraction:
+  # Table format: iceberg, deltalake, hudi, or parquet
+  format: "parquet"
+
+  # Source path or table identifier
+  # For parquet/deltalake/hudi: file path or URI (s3://, gs://, az://)
+  # For iceberg: fully qualified table name (e.g. "namespace.table_name")
+  source: "data/input/raw_events.parquet"
+
+  # Iceberg-specific settings (only needed when format=iceberg)
+  # catalog_name: "my_catalog"
+  # catalog_properties:
+  #   uri: "http://localhost:8181"
+  #   type: "rest"
+  #   s3.endpoint: "http://localhost:9000"
+  #   s3.access-key-id: "admin"
+  #   s3.secret-access-key: "password"
+
+  # Time-travel (optional)
+  # snapshot_id: 12345678  # Iceberg snapshot ID
+  # version: 5             # Delta Lake version number
+
+# --- Transformations ---
+# Define column operations, filters, and aggregations.
+# These are applied in order during the transform step.
+transformations:
+  # Filter rows
+  filters:
+    - column: "status"
+      operator: "!="
+      value: "deleted"
+
+  # Add computed columns
+  computed_columns:
+    - name: "total_amount"
+      expression: "price * quantity"
+    - name: "event_date"
+      expression: "timestamp.dt.date()"
+
+  # Group-by aggregations (optional, set to null to skip)
+  aggregation: null
+  # aggregation:
+  #   group_by: ["category", "event_date"]
+  #   agg_expressions:
+  #     - column: "total_amount"
+  #       function: "sum"
+  #       alias: "daily_revenue"
+  #     - column: "order_id"
+  #       function: "count"
+  #       alias: "order_count"
+
+  # Sort output
+  sort:
+    by: "event_date"
+    desc: false
+
+# --- Validation ---
+# Data quality checks applied before writing.
+validation:
+  min_rows: 1
+  max_rows: null
+  not_null_columns:
+    - "order_id"
+    - "timestamp"
+  preview_rows: 5
+  show_statistics: false
+  show_plan: false
+
+# --- Loading ---
+# Defines where to write data.
+load:
+  # Target format: iceberg, deltalake, or parquet
+  format: "parquet"
+
+  # Destination path or table identifier
+  destination: "data/output/curated_events/"
+
+  # Write mode: append, overwrite (also overwrite-partitions for parquet)
+  mode: "overwrite"
+
+  # Compression codec (parquet only): snappy, gzip, zstd, lz4, none
+  compression: "snappy"
+
+  # Hive-style partition columns (optional)
+  # partition_cols:
+  #   - "event_date"
+  #   - "category"
+
+  # Iceberg-specific settings (only needed when format=iceberg)
+  # catalog_name: "my_catalog"
+  # catalog_properties:
+  #   uri: "http://localhost:8181"
+  #   type: "rest"

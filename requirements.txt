@@ -1,0 +1,14 @@
+# Core
+getdaft>=0.4.0
+pyarrow>=12.0.0
+pyyaml>=6.0
+
+# Lakehouse formats (install as needed)
+# pyiceberg>=0.6.0        # For Apache Iceberg support
+# deltalake>=0.17.0       # For Delta Lake support
+
+# Optional: distributed execution
+# ray[default]>=2.10.0    # For Ray-based distributed processing
+
+# Testing
+pytest>=7.0.0
